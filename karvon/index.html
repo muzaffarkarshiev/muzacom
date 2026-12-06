@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karvon</title>
+<meta name="description" content="Karvon — rasmlar, hikoyalar va chatlar bitta ilovada">
+<meta name="theme-color" content="#0f6b70">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Unbounded:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: jonli, yosh, ishonchli — rasm va suhbat birga
+   IDEA: karvon — odamlarni yo'lda bog'laydigan bitta ilova: lenta + chat
+   PICTURE: firuza-marjon gradientli logotip (pufakcha ichida kamera ko'zi), to'liq kenglikdagi rasmlar
+   COLOUR+TYPE: firuza #0f6b70, marjon #ff6f59, quyosh sariq #ffc24b aksent; Unbounded logotip, Manrope matn
+   LAYOUT: telefon ustuni, tepada logotip, pastda 5 bo'lim */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f6,#05090a);--app:light-dark(#ffffff,#0b1214);--ink:light-dark(#0f2224,#e8f2f1);--mut:light-dark(#687e80,#8fa6a7);--line:light-dark(#e4ecec,#1d2d31);--hov:light-dark(#f1f6f6,#142226);--t:#0f6b70;--c:#ff6f59;--y:#ffc24b;--grad:linear-gradient(135deg,#0f6b70,#ff6f59 70%,#ffc24b);--wall:light-dark(#dcece8,#0a1517);--in:light-dark(#ffffff,#18292d);--out:light-dark(#d4f1e8,#15565a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Manrope,system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--c);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:520px;margin:0 auto;height:100vh;height:100dvh;background:var(--app);display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media(min-width:600px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+.top{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line);min-height:58px}
+.brand{display:flex;align-items:center;gap:9px;font:700 21px Unbounded,Manrope,sans-serif;letter-spacing:-.02em}
+.brand svg{width:34px;height:34px;flex:none}
+.top .sp{flex:1}.top .ttl{font-weight:800;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:42px;height:42px;border-radius:50%;border:0;background:none;display:grid;place-items:center;cursor:pointer;flex:none;position:relative}
+.ib:hover{background:var(--hov)}.ib svg{width:24px;height:24px}
+.dot{position:absolute;top:4px;right:2px;background:var(--c);color:#fff;border-radius:10px;min-width:18px;height:18px;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+.view{flex:1;overflow-y:auto;overflow-x:hidden}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--app);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.nav button{background:none;border:0;min-height:52px;display:grid;place-items:center;cursor:pointer;color:var(--mut);border-radius:12px;position:relative}
+.nav button.on{color:var(--ink)}.nav svg{width:26px;height:26px}
+.nav .plus{width:44px;height:34px;border-radius:11px;background:var(--grad);color:#fff;display:grid;place-items:center}
+.mode{font-size:11px;color:var(--mut);text-align:center;padding:3px 10px;background:var(--hov)}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none;width:40px;height:40px;font-size:15px}
+.av.l{width:52px;height:52px;font-size:19px}.av.xl{width:86px;height:86px;font-size:32px}.av.s{width:32px;height:32px;font-size:13px}
+img.av{object-fit:cover;background:var(--hov)}
+.empty{color:var(--mut);text-align:center;padding:34px 20px}
+.btn{min-height:44px;border:0;border-radius:12px;background:var(--c);color:#fff;font-weight:800;cursor:pointer;padding:0 18px}
+.btn.g{background:var(--hov);color:var(--ink)}.btn.w{width:100%}.btn:disabled{opacity:.5}
+</style>
+<div class="app" id="app">
+  <header class="top" id="top"></header>
+  <div class="mode" id="mode">Yuklanmoqda…</div>
+  <main class="view" id="view"></main>
+  <nav class="nav" id="nav" hidden>
+    <button data-v="feed" aria-label="Lenta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <button data-v="explore" aria-label="Qidiruv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    <button data-v="new" aria-label="Yangi post"><span class="plus"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button data-v="chats" aria-label="Chatlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="dot" id="navDot" hidden></span></button>
+    <button data-v="me" aria-label="Profil" id="navMe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+  </nav>
+</div>
+
+<style>
+.stories{display:flex;gap:14px;padding:12px 14px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+.st{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:5px;width:70px;flex:none;cursor:pointer;padding:0}
+.ring{padding:3px;border-radius:50%;background:var(--grad);position:relative}.ring.seen{background:var(--line)}.ring.none{background:none}
+.ring .av{border:3px solid var(--app);width:62px;height:62px;font-size:22px}
+.ring .add{position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;border:2px solid var(--app);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1}
+.st span{font-size:12px;max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post{border-bottom:1px solid var(--line);padding-bottom:10px}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 12px}.ph b{cursor:pointer}.ph small{color:var(--mut)}
+.pimg{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--hov)}
+.pa{display:flex;align-items:center;gap:2px;padding:4px 6px}.pa .sp{flex:1}
+.pa .ib svg{width:26px;height:26px}.liked{color:var(--c)}
+.pt{padding:0 14px}.pt .cap{white-space:pre-wrap;overflow-wrap:anywhere}.pt .more{color:var(--mut);background:none;border:0;padding:4px 0;cursor:pointer;min-height:32px}
+@keyframes heart{0%{transform:scale(.6);opacity:0}30%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:0}}
+.pw{position:relative}.pw .big{position:absolute;inset:0;margin:auto;width:110px;height:110px;color:#fff;filter:drop-shadow(0 4px 12px rgba(0,0,0,.35));animation:heart .9s ease-out forwards;pointer-events:none}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.grid button{border:0;padding:0;aspect-ratio:1;cursor:pointer;background:var(--hov)}.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.prof{padding:16px 16px 10px}.prow{display:flex;align-items:center;gap:18px}
+.stats{flex:1;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.stats b{display:block;font-size:18px}.stats span{font-size:13px;color:var(--mut)}
+.bio{margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}.pbtn{display:flex;gap:8px}.pbtn .btn{flex:1}
+.search{display:block;width:calc(100% - 28px);margin:12px 14px;height:44px;border-radius:12px;border:0;background:var(--hov);padding:0 14px;font-size:16px}
+.urow{display:flex;gap:12px;align-items:center;padding:8px 14px;width:100%;border:0;background:none;text-align:left;cursor:pointer}.urow:hover{background:var(--hov)}
+.urow .m{flex:1}.urow small{display:block;color:var(--mut)}
+.sec{font-size:13px;font-weight:800;color:var(--mut);padding:12px 14px 4px}
+</style>
+
+<style>
+.crow{display:flex;gap:12px;align-items:center;padding:9px 14px;width:100%;border:0;background:none;text-align:left;cursor:pointer}.crow:hover{background:var(--hov)}
+.cm{flex:1}.ct{display:flex;justify-content:space-between;gap:8px}.cn{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tm{font-size:12px;color:var(--mut);white-space:nowrap}
+.cb{display:flex;justify-content:space-between;gap:8px;align-items:center}.mut{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.badge{background:var(--c);color:#fff;border-radius:11px;min-width:22px;height:22px;padding:0 7px;font-size:12px;font-weight:800;display:grid;place-items:center}
+.chat{display:flex;flex-direction:column;height:100%;background:var(--wall);position:relative}
+.chat::before{content:"";position:absolute;inset:0;opacity:.3;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110' fill='none' stroke='%230f6b70' stroke-width='1.4'%3E%3Crect x='12' y='14' width='22' height='18' rx='5'/%3E%3Ccircle cx='23' cy='23' r='4'/%3E%3Cpath d='M70 20c6-9 18-9 24 0M64 78l8-8 8 8-8 8z'/%3E%3Cpath d='M20 84c0-6 5-10 10-10s10 4 10 10-10 14-10 14S20 90 20 84z'/%3E%3Ccircle cx='92' cy='96' r='3'/%3E%3C/svg%3E")}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:3px;position:relative}
+.day{align-self:center;background:rgba(0,0,0,.28);color:#fff;font-size:12px;font-weight:700;padding:3px 12px;border-radius:12px;margin:8px 0}
+.b{max-width:80%;padding:7px 11px 6px;border-radius:16px;background:var(--in);align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.08);white-space:pre-wrap;overflow-wrap:anywhere}
+.b.new{animation:pop .18s ease-out}@keyframes pop{from{transform:scale(.95);opacity:.4}}
+.b.me{align-self:flex-end;background:var(--out);cursor:pointer}.b.tail{border-bottom-left-radius:5px}.b.me.tail{border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.b .who{font-weight:800;font-size:13px;display:block}.b .meta{float:right;margin:6px 0 -4px 10px;font-size:11px;color:var(--mut);white-space:nowrap}
+.b.del{font-style:italic;color:var(--mut)}.tick{color:var(--t);font-weight:800}
+.pc{display:block;width:220px;max-width:100%;border:0;padding:0;background:var(--app);border-radius:12px;overflow:hidden;text-align:left;cursor:pointer;margin:2px 0 4px;white-space:normal}
+.pc img{width:100%;aspect-ratio:1;object-fit:cover;display:block}.pc div{padding:6px 9px;font-size:13px}
+.sr{font-size:12px;color:var(--mut);border-left:3px solid var(--c);padding-left:7px;margin-bottom:4px;display:block}
+.acts{align-self:flex-end;display:flex;gap:6px;margin:2px 0 6px}.acts button{border:0;border-radius:10px;background:var(--app);padding:8px 12px;cursor:pointer;font-weight:700;min-height:40px}
+.comp{display:flex;gap:8px;align-items:flex-end;padding:8px 10px calc(8px + env(safe-area-inset-bottom));position:relative}
+.box{flex:1;background:var(--app);border-radius:22px;display:flex;padding:3px 6px 3px 16px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.box textarea{flex:1;border:0;background:none;resize:none;max-height:130px;padding:9px 0;font-size:16px;outline:none}
+.send{width:46px;height:46px;border-radius:50%;border:0;background:var(--c);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.editbar{display:none;gap:8px;align-items:center;padding:6px 12px;background:var(--app);border-left:3px solid var(--c);margin:0 10px;border-radius:8px;position:relative;font-size:14px}
+.editbar.on{display:flex}.editbar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(3,12,14,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.open{display:flex}
+.card{background:var(--app);width:100%;max-width:520px;max-height:86vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+.card h3{margin:0;padding:16px 16px 8px;font-size:18px;text-align:center}
+.card .body{overflow-y:auto;flex:1;padding:0 4px}.card .foot{display:flex;gap:8px;padding:10px 14px 14px}
+.f{margin:6px 12px 12px}.f label{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
+.f input,.f textarea{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--app);font-size:16px}
+.f input:focus,.f textarea:focus{border-color:var(--t);outline:none}
+.hint{font-size:13px;color:var(--mut);min-height:1.2em;margin-top:4px}.hint.err{color:#d93a2b}
+.cmt{display:flex;gap:10px;padding:8px 14px}.cmt p{margin:0;overflow-wrap:anywhere}.cmt small{color:var(--mut)}
+.inrow{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}.inrow input{flex:1;min-height:44px;border-radius:22px;border:2px solid var(--line);padding:0 14px;background:var(--app);font-size:16px}
+.npost{padding:14px}.drop{display:grid;place-items:center;aspect-ratio:1;border:2px dashed var(--line);border-radius:16px;cursor:pointer;color:var(--mut);text-align:center;overflow:hidden;position:relative;background:var(--hov)}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.seg{display:flex;gap:6px;margin:12px 0}.seg button{flex:1;min-height:42px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:800;cursor:pointer}.seg button.on{border-color:var(--t);background:var(--hov)}
+.sv{position:fixed;inset:0;background:#000;z-index:30;display:none;color:#fff}
+.sv.open{display:flex;justify-content:center}
+.svi{position:relative;width:100%;max-width:520px;height:100%;display:flex;flex-direction:column}
+.bars{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 10px 6px}.bars i{flex:1;height:3px;background:rgba(255,255,255,.35);border-radius:2px;overflow:hidden}.bars i b{display:block;height:100%;background:#fff;width:0}
+.svh{display:flex;align-items:center;gap:10px;padding:4px 12px}.svh .ib{color:#fff;margin-left:auto}
+.svimg{flex:1;min-height:0;display:grid;place-items:center;position:relative}.svimg img{max-width:100%;max-height:100%;object-fit:contain}
+.svimg .tap{position:absolute;top:0;bottom:0;width:35%;border:0;background:none;cursor:pointer}.svimg .l{left:0}.svimg .r{right:0}
+.svcap{position:absolute;bottom:14px;left:14px;right:14px;text-align:center;font-weight:700;text-shadow:0 1px 4px #000}
+.svr{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}.svr input{flex:1;min-height:46px;border-radius:23px;border:1.5px solid rgba(255,255,255,.6);background:none;color:#fff;padding:0 16px;font-size:16px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f2224;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:40;display:none}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
+<div class="sv" id="sv" role="dialog" aria-modal="true" aria-label="Hikoya"><div class="svi" id="svi"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function(){
+const SB_URL='https://ngibwzppvxjvibijhwjb.supabase.co';
+const SB_KEY='sb_publishable_-SR3-wR5hnbqhivfJn04zg_R3DDyO24';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const str=v=>typeof v==='string'?v:'';
+const ms=t=>typeof t==='number'?t:Date.parse(t)||0;
+const HUES=[175,12,205,280,330,40,120,245];
+const col=h=>`hsl(${(+h||175)%360} 55% 44%)`;
+const ini=n=>str(n).replace(/[^\p{L}\s]/gu,'').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?';
+const hm=t=>new Date(ms(t)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+const ago=t=>{const s=(Date.now()-ms(t))/1e3;if(s<60)return'hozir';if(s<3600)return Math.floor(s/60)+' daq';if(s<86400)return Math.floor(s/3600)+' soat';if(s<604800)return Math.floor(s/86400)+' kun';return new Date(ms(t)).toLocaleDateString('ru-RU')};
+const dayName=t=>{const d=new Date(ms(t)),n=new Date(),y=new Date(n-864e5);if(d.toDateString()===n.toDateString())return'Bugun';if(d.toDateString()===y.toDateString())return'Kecha';return d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})};
+const seenTxt=t=>{if(!t)return"yaqinda bo'lgan";const m=(Date.now()-ms(t))/6e4;if(m<3)return'onlayn';return ago(t)+' oldin'};
+const pub=p=>p?`${SB_URL}/storage/v1/object/public/media/${str(p).split('/').map(encodeURIComponent).join('/')}`:'';
+const ICON={heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg>',
+ heartF:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg>',
+ cmt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+ share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-7-7 18-2-8z"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ dots:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+ sendI:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg>'};
+const LOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f6b70"/><stop offset=".7" stop-color="#ff6f59"/><stop offset="1" stop-color="#ffc24b"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#lg)"/><path d="M12 14h24a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H22l-7 6v-6h-3a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" fill="#fff"/><circle cx="24" cy="24" r="6.2" fill="none" stroke="#0f6b70" stroke-width="3"/><circle cx="33" cy="18.5" r="1.8" fill="#ff6f59"/></svg>';
+
+if(!window.supabase){$('mode').textContent="Ilova kutubxonasi yuklanmadi. Internetni tekshirib, sahifani yangilang.";return}
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+
+let me=null,P={},feed=[],stories=[],likeN={},myLikes=new Set(),cmtN={},following=new Set(),fCount={},fgCount={};
+let chatsL=[],msgsBy={},membersBy={};
+let view='feed',prev=[],profId=null,curChat=null,postId=null,openMsg=null,editing=null,q='',newKind='post',newImg=null,draftTxt='',profPosts=[];
+const shown=new Set();let seenStories=new Set();try{seenStories=new Set(JSON.parse(localStorage.getItem('kv-seen')||'[]'))}catch(e){}
+
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+function fail(e,what){console.error(e);toast((what||'Xatolik')+(e&&e.message?': '+e.message:''))}
+const uname=id=>str(P[id]?.name)||"Noma'lum";
+function avatar(id,cls=''){const p=P[id];if(p&&p.avatar_path)return `<img class="av ${cls}" src="${esc(pub(p.avatar_path))}" alt="">`;return `<div class="av ${cls}" style="background:${col(p?.hue)}">${esc(ini(uname(id)))}</div>`}
+
+/* ---------- loading ---------- */
+async function loadProfiles(){const{data,error}=await sb.from('profiles').select('*').limit(2000);if(error)throw error;P=Object.fromEntries(data.map(p=>[p.id,p]))}
+async function loadFollows(){const{data,error}=await sb.from('follows').select('follower,followee').limit(10000);if(error)throw error;
+  following=new Set(data.filter(f=>f.follower===me.id).map(f=>f.followee));fCount={};fgCount={};
+  for(const f of data){fCount[f.followee]=(fCount[f.followee]||0)+1;fgCount[f.follower]=(fgCount[f.follower]||0)+1}}
+async function loadFeed(){
+  const{data,error}=await sb.from('posts').select('id,user_id,kind,image_path,caption,created_at').order('created_at',{ascending:false}).limit(150);if(error)throw error;
+  feed=data.filter(p=>p.kind==='post');stories=data.filter(p=>p.kind==='story'&&Date.now()-ms(p.created_at)<864e5).reverse();
+  const ids=data.map(p=>p.id);likeN={};cmtN={};myLikes=new Set();
+  if(ids.length){const[l,c]=await Promise.all([sb.from('likes').select('post_id,user_id').in('post_id',ids),sb.from('comments').select('post_id').in('post_id',ids)]);
+    if(l.error)throw l.error;if(c.error)throw c.error;
+    for(const x of l.data){likeN[x.post_id]=(likeN[x.post_id]||0)+1;if(x.user_id===me.id)myLikes.add(x.post_id)}
+    for(const x of c.data)cmtN[x.post_id]=(cmtN[x.post_id]||0)+1}
+}
+async function loadChats(){
+  const mine=await sb.from('chat_members').select('chat_id').eq('user_id',me.id);if(mine.error)throw mine.error;
+  const ids=mine.data.map(x=>x.chat_id);if(!ids.length){chatsL=[];msgsBy={};membersBy={};return}
+  const[c,m,msg]=await Promise.all([sb.from('chats').select('*').in('id',ids),sb.from('chat_members').select('chat_id,user_id,last_read_at').in('chat_id',ids),
+    sb.from('messages').select('*').in('chat_id',ids).order('created_at',{ascending:false}).limit(1500)]);
+  if(c.error)throw c.error;if(m.error)throw m.error;if(msg.error)throw msg.error;
+  membersBy={};for(const x of m.data)(membersBy[x.chat_id]=membersBy[x.chat_id]||[]).push(x);
+  msgsBy={};for(const x of msg.data.reverse())(msgsBy[x.chat_id]=msgsBy[x.chat_id]||[]).push(x);
+  chatsL=c.data.map(ch=>{const mem=membersBy[ch.id]||[],my=mem.find(x=>x.user_id===me.id),list=msgsBy[ch.id]||[],last=list[list.length-1]||null;
+    const peer=ch.kind==='dm'?(mem.find(x=>x.user_id!==me.id)?.user_id||me.id):null;
+    return{id:ch.id,kind:ch.kind,title:ch.title,peer,members:mem.map(x=>x.user_id),last,created:ch.created_at,
+      unread:list.filter(x=>x.sender_id!==me.id&&!x.deleted&&ms(x.created_at)>ms(my?.last_read_at)).length}})
+   .sort((a,b)=>ms(b.last?.created_at||b.created)-ms(a.last?.created_at||a.created));
+}
+let reloadT={};
+function reload(what,delay=250){clearTimeout(reloadT[what]);reloadT[what]=setTimeout(async()=>{try{
+  if(what==='feed')await loadFeed();if(what==='chats')await loadChats();if(what==='profiles')await Promise.all([loadProfiles(),loadFollows()]);
+  if(what==='feed'&&view==='prof')await loadProfPosts();
+  if(commentsSheet.open)commentsSheet.draw();render()}catch(e){fail(e,"Yangilab bo'lmadi")}},delay)}
+
+/* ---------- views ---------- */
+const chatTitle=c=>c.kind==='group'?str(c.title)||'Guruh':(c.peer===me.id?'Saqlangan xabarlar':uname(c.peer));
+const chatAv=(c,cls='')=>c.kind==='group'?`<div class="av ${cls}" style="background:${col(205)}">${esc(ini(c.title))}</div>`:c.peer===me.id?`<div class="av ${cls}" style="background:${col(175)}">★</div>`:avatar(c.peer,cls);
+const unreadTotal=()=>chatsL.reduce((s,c)=>s+c.unread,0);
+function topBar(){const t=$('top');
+  if(view==='feed'){const u=unreadTotal();t.innerHTML=`<div class="brand">${LOGO}Karvon</div><div class="sp"></div><button class="ib" data-go="chats" aria-label="Chatlar">${ICON.share}${u?`<span class="dot">${u}</span>`:''}</button>`;return}
+  if(view==='chat'){const c=chatsL.find(x=>x.id===curChat);t.innerHTML=`<button class="ib" data-back aria-label="Orqaga">${ICON.back}</button>${c?chatAv(c,'s'):''}<div class="ttl" ${c&&c.kind==='dm'&&c.peer!==me.id?`data-prof="${esc(c.peer)}" style="cursor:pointer"`:''}>${esc(c?chatTitle(c):'Chat')}<div style="font-size:12px;font-weight:600;color:var(--mut)">${c?esc(c.kind==='group'?c.members.length+" a'zo":c.peer===me.id?'Eslatmalar':seenTxt(P[c.peer]?.last_seen)):''}</div></div>`;return}
+  const T={explore:'Qidiruv',new:'Yangi',chats:'Chatlar',me:'@'+str(me.username),prof:'@'+str(P[profId]?.username),post:'Post'}[view]||'';
+  const left=['prof','post'].includes(view)?`<button class="ib" data-back aria-label="Orqaga">${ICON.back}</button>`:`<div class="brand">${LOGO}</div>`;
+  const right=view==='chats'?`<button class="ib" id="newChat" aria-label="Yangi chat">${ICON.pen}</button>`:view==='me'?`<button class="ib" id="menuMe" aria-label="Sozlamalar">${ICON.dots}</button>`:'';
+  t.innerHTML=`${left}<div class="ttl">${esc(T)}</div>${right}`}
+function postHTML(p){const liked=myLikes.has(p.id),n=likeN[p.id]||0,c=cmtN[p.id]||0,mine=p.user_id===me.id;
+  return `<article class="post" data-key="${esc(p.id)}"><div class="ph">${avatar(p.user_id,'s')}<div style="flex:1"><b data-prof="${esc(p.user_id)}">${esc(uname(p.user_id))}</b><br><small>${ago(p.created_at)}</small></div>${mine?`<button class="ib" data-pmenu aria-label="Post amallari">${ICON.dots}</button>`:''}</div>
+  <div class="pw"><img class="pimg" src="${esc(pub(p.image_path))}" alt="${esc(p.caption||'Post rasmi')}" data-dbl loading="lazy"></div>
+  <div class="pa"><button class="ib ${liked?'liked':''}" data-like aria-label="Yoqdi">${liked?ICON.heartF:ICON.heart}</button><button class="ib" data-cmts aria-label="Izohlar">${ICON.cmt}</button><button class="ib" data-share aria-label="Chatga yuborish">${ICON.share}</button><span class="sp"></span></div>
+  <div class="pt">${n?`<b>${n} ta yoqtirish</b><br>`:''}${p.caption?`<span class="cap"><b>${esc(uname(p.user_id))}</b> ${esc(p.caption)}</span><br>`:''}${c?`<button class="more" data-cmts>Barcha ${c} izohni ko'rish</button>`:''}</div></article>`}
+const storiesOf=uid=>stories.filter(s=>s.user_id===uid);
+function vFeed(){const ids=[me.id,...[...new Set(stories.map(s=>s.user_id))].filter(u=>u!==me.id)];
+  const st=ids.map(u=>{const s=storiesOf(u),own=u===me.id,seen=s.length&&s.every(x=>seenStories.has(x.id));
+    return `<button class="st" data-story="${esc(u)}"><span class="ring ${!s.length?'none':seen?'seen':''}">${avatar(u)}${own&&!s.length?'<span class="add">+</span>':''}</span><span>${own?'Siz':esc(uname(u))}</span></button>`}).join('');
+  const ordered=[...feed].sort((a,b)=>(following.has(b.user_id)||b.user_id===me.id)-(following.has(a.user_id)||a.user_id===me.id)||ms(b.created_at)-ms(a.created_at));
+  const fresh=feed.filter(p=>following.has(p.user_id)||p.user_id===me.id);
+  const list=fresh.length?[...fresh,...feed.filter(p=>!fresh.includes(p))]:ordered;
+  return `<div class="stories">${st}</div>${list.length?list.map(postHTML).join(''):`<div class="empty">Lenta hali bo'sh.<br>Birinchi rasmingizni joylang — pastdagi + tugmasi.</div>`}`}
+function vExplore(){const t=q.toLowerCase().trim().replace(/^@/,'');
+  const people=Object.values(P).filter(u=>u.id!==me.id&&(!t||str(u.name).toLowerCase().includes(t)||str(u.username).includes(t)));
+  return `<input class="search" id="q" placeholder="Odamlarni qidirish" value="${esc(q)}" autocomplete="off" aria-label="Qidirish">
+  ${people.length?`<div class="sec">${t?'Topildi':'Odamlar'}</div>`+people.slice(0,t?60:8).map(u=>`<button class="urow" data-prof="${esc(u.id)}">${avatar(u.id)}<div class="m"><b>${esc(u.name)}</b><small>@${esc(u.username)} · ${fCount[u.id]||0} kuzatuvchi</small></div></button>`).join(''):(t?'<div class="empty">Hech kim topilmadi</div>':'')}
+  ${!t?`<div class="sec">Barcha postlar</div><div class="grid">${feed.map(p=>`<button data-post="${esc(p.id)}"><img src="${esc(pub(p.image_path))}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`}
+function vNew(){return `<div class="npost"><div class="seg"><button data-kind="post" class="${newKind==='post'?'on':''}">Post</button><button data-kind="story" class="${newKind==='story'?'on':''}">Hikoya (24 soat)</button></div>
+  <label class="drop" for="file">${newImg?`<img src="${esc(newImg.url)}" alt="Tanlangan rasm">`:`<span><b style="font-size:40px;line-height:1">＋</b><br>Rasm tanlang</span>`}</label>
+  <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+  <div class="f" style="margin:12px 0"><label for="cap">${newKind==='post'?'Izoh':'Hikoya matni'}</label><textarea id="cap" maxlength="500" rows="2" placeholder="${newKind==='post'?'Nima haqida?':'Qisqa matn (ixtiyoriy)'}"></textarea></div>
+  <button class="btn w" id="pub" ${newImg?'':'disabled'}>Joylash</button><p class="hint" id="pubH"></p></div>`}
+function vChats(){return chatsL.length?chatsL.map(c=>{const l=c.last,pre=l&&l.sender_id===me.id?'Siz: ':(l&&c.kind==='group'?uname(l.sender_id)+': ':''),txt=l?(l.deleted?"Xabar o'chirildi":l.post_id?'📷 Post':l.story_id?'↩ Hikoyaga javob: '+l.body:l.body):(c.kind==='group'?'Guruh yaratildi':"Yozishma yo'q");
+  return `<button class="crow" data-chat="${esc(c.id)}">${chatAv(c,'l')}<div class="cm"><div class="ct"><span class="cn">${esc(chatTitle(c))}</span><span class="tm">${l?ago(l.created_at):''}</span></div><div class="cb"><span class="mut">${esc(pre+txt)}</span>${c.unread?`<span class="badge">${c.unread}</span>`:''}</div></div></button>`}).join('')
+  :`<div class="empty">Hali chatlar yo'q.<br>Yuqoridagi qalam tugmasini bosing yoki biror profilga kirib "Xabar yozish"ni bosing.</div>`}
+async function loadProfPosts(){const id=view==='me'?me.id:profId;const{data,error}=await sb.from('posts').select('id,user_id,image_path,caption,created_at').eq('user_id',id).eq('kind','post').order('created_at',{ascending:false}).limit(120);if(!error)profPosts=data}
+function vProfile(id){const u=P[id]||{},mine=id===me.id,ps=profPosts.filter(p=>p.user_id===id),fl=following.has(id);
+  return `<div class="prof"><div class="prow"><button class="st" data-story="${esc(id)}" style="width:auto"><span class="ring ${storiesOf(id).length?'':'none'}">${avatar(id,'xl')}</span></button>
+   <div class="stats"><div><b>${ps.length}</b><span>post</span></div><div><b>${fCount[id]||0}</b><span>kuzatuvchi</span></div><div><b>${fgCount[id]||0}</b><span>kuzatadi</span></div></div></div>
+   <div class="bio"><b>${esc(uname(id))}</b>${u.bio?'\n'+esc(u.bio):''}</div>
+   <div class="pbtn">${mine?`<button class="btn g" id="editMe2">Profilni tahrirlash</button><button class="btn g" id="shareMe">Profilni ulashish</button>`:`<button class="btn ${fl?'g':''}" data-follow="${esc(id)}">${fl?'Kuzatilmoqda':'Kuzatish'}</button><button class="btn g" data-dm="${esc(id)}">Xabar yozish</button>`}</div></div>
+   ${ps.length?`<div class="grid">${ps.map(p=>`<button data-post="${esc(p.id)}"><img src="${esc(pub(p.image_path))}" alt="" loading="lazy"></button>`).join('')}</div>`:`<div class="empty">${mine?"Hali postlaringiz yo'q":"Postlar yo'q"}</div>`}`}
+let postCache={};
+function vPost(){const p=feed.find(x=>x.id===postId)||profPosts.find(x=>x.id===postId)||postCache[postId];return p?postHTML(p):'<div class="empty">Post topilmadi yoki o\'chirilgan</div>'}
+function vChat(){const c=chatsL.find(x=>x.id===curChat);if(!c)return'<div class="empty">Chat yuklanmoqda…</div>';
+  const list=msgsBy[c.id]||[],mem=membersBy[c.id]||[];
+  const read=Math.max(0,...mem.filter(x=>x.user_id!==me.id).map(x=>ms(x.last_read_at)));
+  const PP=Object.fromEntries([...feed,...stories,...profPosts,...Object.values(postCache)].map(p=>[p.id,p]));
+  let h='',ld='';
+  list.forEach((m,i)=>{const dn=dayName(m.created_at);if(dn!==ld){h+=`<div class="day">${esc(dn)}</div>`;ld=dn}
+    const mine=m.sender_id===me.id,nx=list[i+1],tail=!nx||nx.sender_id!==m.sender_id||ms(nx.created_at)-ms(m.created_at)>3e5,fresh=!shown.has(m.id)&&Date.now()-ms(m.created_at)<5000;shown.add(m.id);
+    const who=c.kind==='group'&&!mine&&(i===0||list[i-1].sender_id!==m.sender_id)?`<span class="who" style="color:${col(P[m.sender_id]?.hue)}">${esc(uname(m.sender_id))}</span>`:'';
+    const pp=m.post_id&&PP[m.post_id];if(m.post_id&&!pp)needPost(m.post_id);
+    const card=m.post_id&&!m.deleted?(pp?`<button class="pc" data-post="${esc(pp.id)}"><img src="${esc(pub(pp.image_path))}" alt=""><div><b>${esc(uname(pp.user_id))}</b> ${esc(str(pp.caption).slice(0,60))}</div></button>`:`<span class="sr">Post yuklanmoqda yoki o'chirilgan</span>`):'';
+    const sr=m.story_id&&!m.deleted?`<span class="sr">↩ Hikoyaga javob</span>`:'';
+    h+=`<div class="b ${fresh?'new':''} ${mine?'me':''} ${tail?'tail':''} ${m.deleted?'del':''}" ${mine&&!m.deleted&&!m.pending?`data-m="${esc(m.id)}" tabindex="0"`:''}>${who}${sr}${card}${m.deleted?"Xabar o'chirildi":esc(m.body)}<span class="meta">${m.edited&&!m.deleted?'tahrirlandi ':''}${hm(m.created_at)} ${mine?`<span class="tick">${m.pending?'🕓':read>=ms(m.created_at)?'✓✓':'✓'}</span>`:''}</span></div>`;
+    if(openMsg===m.id&&mine&&!m.deleted)h+=`<div class="acts">${m.post_id?'':'<button data-act="edit">Tahrirlash</button>'}<button data-act="del">O'chirish</button>${m.body?'<button data-act="copy">Nusxalash</button>':''}</div>`});
+  markRead(c,list);
+  return `<div class="chat"><div class="msgs" id="msgs">${h||'<div class="empty" style="position:relative">Salom deb yozing 👋</div>'}</div>
+  <div class="editbar" id="editbar"><b>Tahrirlash:</b><span id="editTxt"></span><button class="ib" id="editX" aria-label="Bekor qilish">${ICON.x}</button></div>
+  <form class="comp" id="comp"><div class="box"><textarea id="txt" rows="1" placeholder="Xabar" maxlength="2000" aria-label="Xabar"></textarea></div><button class="send" aria-label="Yuborish">${ICON.sendI}</button></form></div>`}
+const wanted=new Set();
+function needPost(id){if(wanted.has(id))return;wanted.add(id);sb.from('posts').select('id,user_id,image_path,caption,created_at,kind').eq('id',id).maybeSingle().then(({data})=>{if(data){postCache[id]=data;render()}})}
+let readT=null;
+function markRead(c,list){const last=[...list].reverse().find(m=>m.sender_id!==me.id);if(!last||document.hidden)return;
+  const my=(membersBy[c.id]||[]).find(x=>x.user_id===me.id);if(my&&ms(my.last_read_at)>=ms(last.created_at))return;
+  clearTimeout(readT);readT=setTimeout(async()=>{const now=new Date().toISOString();if(my)my.last_read_at=now;c.unread=0;
+    const{error}=await sb.from('chat_members').update({last_read_at:now}).eq('chat_id',c.id).eq('user_id',me.id);if(!error)render()},700)}
+
+/* ---------- render ---------- */
+function render(){
+  if(!me)return;
+  const v=$('view'),inChat=view==='chat',keep=inChat&&$('txt')?$('txt').value:null,focus=document.activeElement&&document.activeElement.id;
+  const box=$('msgs'),near=box?box.scrollHeight-box.scrollTop-box.clientHeight<140:true,sTop=v.scrollTop;
+  topBar();const ut=unreadTotal();$('navDot').hidden=!ut;$('navDot').textContent=ut;
+  if((view==='explore'&&focus==='q')||(view==='new'&&focus==='cap'))return;
+  $('nav').hidden=inChat;
+  $('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  v.innerHTML=({feed:vFeed,explore:vExplore,new:vNew,chats:vChats,me:()=>vProfile(me.id),prof:()=>vProfile(profId),post:vPost,chat:vChat}[view]||vFeed)();
+  v.style.overflow=inChat?'hidden':'';
+  if(inChat){const b=$('msgs');if(near||b.dataset.c!==curChat)b.scrollTop=b.scrollHeight;b.dataset.c=curChat;const t=$('txt');t.value=keep??draftTxt;grow();
+    if(editing){$('editbar').classList.add('on');$('editTxt').textContent=str((msgsBy[curChat]||[]).find(m=>m.id===editing)?.body)}if(focus==='txt')t.focus()}
+  else v.scrollTop=sTop;
+}
+function grow(){const t=$('txt');if(!t)return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight,130)+'px'}
+function stopEdit(){editing=null;const e=$('editbar');if(e){e.classList.remove('on');$('txt').value=''}}
+function go(v,o={}){if(view!==v||o.push)prev.push({view,profId,curChat,postId});view=v;
+  if('prof' in o)profId=o.prof;if('chat' in o)curChat=o.chat;if('post' in o)postId=o.post;openMsg=null;stopEdit();
+  if(v==='me'||v==='prof'){profPosts=[];render();loadProfPosts().then(render)}else render();
+  $('view').scrollTop=0;try{history.replaceState(null,'',v==='prof'&&P[profId]?'#@'+P[profId].username:'#')}catch(e){}}
+function back(){const p=prev.pop();if(!p){view='feed';render();return}({view,profId,curChat,postId}=p);openMsg=null;stopEdit();render()}
+
+/* ---------- sheets ---------- */
+const sheet=$('sheet'),card=$('card');let sheetLocked=false;
+const closeSheet=()=>{if(!sheetLocked){sheet.classList.remove('open');commentsSheet.open=false}};
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('open'))closeSheet()});
+function authScreen(mode='login',msg=''){
+  sheetLocked=true;
+  card.innerHTML=`<div style="display:flex;justify-content:center;padding-top:22px"><div style="width:76px">${LOGO}</div></div><h3 style="font-family:Unbounded,Manrope;font-size:24px">Karvon</h3>
+  <p class="hint" style="text-align:center;margin:0 16px 10px">Rasmlar, hikoyalar va chatlar — bitta ilovada</p>
+  <div class="seg" style="margin:6px 12px"><button type="button" data-am="login" class="${mode==='login'?'on':''}">Kirish</button><button type="button" data-am="signup" class="${mode==='signup'?'on':''}">Ro'yxatdan o'tish</button></div>
+  <form id="auF" novalidate>
+   <div class="f"><label for="auE">Email</label><input id="auE" type="email" autocomplete="email" inputmode="email"></div>
+   ${mode!=='reset'?`<div class="f"><label for="auP">Parol</label><input id="auP" type="password" autocomplete="${mode==='signup'?'new-password':'current-password'}" minlength="6"></div>`:''}
+   <div class="hint ${msg.startsWith('!')?'err':''}" id="auH" style="margin:0 14px">${esc(msg.replace(/^!/,''))}</div>
+   <div class="foot"><button class="btn w" id="auB">${mode==='signup'?"Ro'yxatdan o'tish":mode==='reset'?'Tiklash havolasini yuborish':'Kirish'}</button></div>
+   ${mode==='login'?`<button type="button" class="more" data-am="reset" style="display:block;margin:0 auto 14px">Parolni unutdingizmi?</button>`:''}
+  </form>`;
+  sheet.classList.add('open');
+  card.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>authScreen(b.dataset.am));
+  $('auF').onsubmit=async e=>{e.preventDefault();const em=$('auE').value.trim(),pw=$('auP')?.value||'',h=$('auH'),b=$('auB');
+    const err=m=>{h.textContent=m;h.className='hint err'};
+    if(!/^\S+@\S+\.\S+$/.test(em))return err("Email to'g'ri emas");
+    if(mode!=='reset'&&pw.length<6)return err('Parol kamida 6 belgi');
+    b.disabled=true;h.className='hint';h.textContent='Kuting…';
+    try{
+      if(mode==='login'){const{error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error)throw error}
+      else if(mode==='signup'){const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+        if(!data.session){authScreen('login',`${em} manziliga tasdiqlash xati yuborildi. Xatdagi havolani bosing, keyin shu yerdan kiring.`);return}}
+      else{const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(error)throw error;authScreen('login','Parolni tiklash havolasi emailingizga yuborildi.');return}
+    }catch(x){b.disabled=false;const m=str(x.message);
+      err(/Invalid login/i.test(m)?"Email yoki parol noto'g'ri":/not confirmed/i.test(m)?'Avval emailingizdagi tasdiqlash havolasini bosing':/already registered/i.test(m)?"Bu email allaqachon ro'yxatdan o'tgan — Kirish bo'limidan kiring":/rate limit/i.test(m)?"Juda ko'p urinish. Birozdan keyin qayta urining":m||'Xatolik')}};
+}
+function profileSetup(user){
+  sheetLocked=true;
+  card.innerHTML=`<h3>Profilingizni yarating</h3><p class="hint" style="text-align:center;margin:0 16px">Boshqalar sizni shu nom bilan topadi</p>
+  <form id="psF" novalidate><div class="f"><label for="psN">Ismingiz</label><input id="psN" maxlength="40" autocomplete="name"></div>
+  <div class="f"><label for="psU">Foydalanuvchi nomi</label><input id="psU" maxlength="24" autocomplete="username" placeholder="masalan: muzaffar"><div class="hint" id="psH">a-z, 0-9 va _ · 3–24 belgi</div></div>
+  <div class="foot"><button class="btn w" id="psB">Boshlash</button></div></form>`;
+  sheet.classList.add('open');
+  $('psF').onsubmit=async e=>{e.preventDefault();const n=$('psN').value.trim(),u=$('psU').value.trim().replace(/^@/,'').toLowerCase(),h=$('psH');
+    if(n.length<2){h.textContent='Ismingizni kiriting';h.className='hint err';return}
+    if(!/^[a-z0-9_]{3,24}$/.test(u)){h.textContent='Kamida 3 belgi: a-z, 0-9, _';h.className='hint err';return}
+    $('psB').disabled=true;
+    const{error}=await sb.from('profiles').insert({id:user.id,name:n,username:u,hue:HUES[Math.floor(Math.random()*HUES.length)]});
+    if(error){$('psB').disabled=false;h.textContent=error.code==='23505'?'Bu nom band, boshqasini tanlang':error.message;h.className='hint err';return}
+    sheetLocked=false;closeSheet();boot(user)};
+}
+function newPassword(){sheetLocked=true;
+  card.innerHTML=`<h3>Yangi parol</h3><form id="npF" novalidate><div class="f"><label for="npP">Yangi parol</label><input id="npP" type="password" minlength="6" autocomplete="new-password"><div class="hint" id="npH"></div></div><div class="foot"><button class="btn w">Saqlash</button></div></form>`;
+  sheet.classList.add('open');
+  $('npF').onsubmit=async e=>{e.preventDefault();const p=$('npP').value;if(p.length<6){$('npH').textContent='Kamida 6 belgi';$('npH').className='hint err';return}
+    const{error}=await sb.auth.updateUser({password:p});if(error){$('npH').textContent=error.message;$('npH').className='hint err';return}sheetLocked=false;closeSheet();toast('Parol yangilandi')}}
+function editProfile(){
+  card.innerHTML=`<h3>Profilni tahrirlash</h3><form id="epF" class="body" novalidate>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 10px"><div id="epAv">${avatar(me.id,'xl')}</div><label class="more" for="epFile" style="cursor:pointer;color:var(--c);font-weight:800">Rasmni o'zgartirish</label><input type="file" id="epFile" accept="image/*" hidden></div>
+  <div class="f"><label for="epN">Ism</label><input id="epN" maxlength="40" value="${esc(me.name)}"></div>
+  <div class="f"><label for="epB">Bio</label><textarea id="epB" maxlength="150" rows="3">${esc(str(me.bio))}</textarea><div class="hint" id="epH"></div></div>
+  <div class="foot"><button type="button" class="btn g" id="cls" style="flex:1">Bekor</button><button class="btn" id="epS" style="flex:1">Saqlash</button></div></form>`;
+  sheet.classList.add('open');$('cls').onclick=closeSheet;let avBlob=null;
+  $('epFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{avBlob=await shrink(f,480,.85);$('epAv').innerHTML=`<img class="av xl" src="${esc(URL.createObjectURL(avBlob))}" alt="">`}catch(x){$('epH').textContent="Rasmni o'qib bo'lmadi";$('epH').className='hint err'}};
+  $('epF').onsubmit=async e=>{e.preventDefault();const n=$('epN').value.trim();if(n.length<2)return;$('epS').disabled=true;
+    try{const upd={name:n,bio:$('epB').value.trim()};
+      if(avBlob){const path=`${me.id}/avatar-${Date.now()}.jpg`;const{error}=await sb.storage.from('media').upload(path,avBlob,{contentType:'image/jpeg'});if(error)throw error;upd.avatar_path=path}
+      const{data,error}=await sb.from('profiles').update(upd).eq('id',me.id).select().single();if(error)throw error;me=data;P[me.id]=data;closeSheet();render();toast('Saqlandi')}
+    catch(x){$('epS').disabled=false;fail(x,"Saqlab bo'lmadi")}};
+}
+function meMenu(){
+  card.innerHTML=`<h3>Sozlamalar</h3><div class="body"><button class="crow" id="mEdit"><div class="cm"><b>Profilni tahrirlash</b></div></button>
+  <button class="crow" id="mShare"><div class="cm"><b>Ilova havolasini nusxalash</b><div class="mut">${esc(location.origin+location.pathname)}</div></div></button>
+  <button class="crow" id="mOut"><div class="cm"><b style="color:#d93a2b">Chiqish</b><div class="mut">${esc(str(sessionEmail))}</div></div></button></div>
+  <div class="foot"><button class="btn g w" id="cls">Yopish</button></div>`;
+  sheet.classList.add('open');$('cls').onclick=closeSheet;$('mEdit').onclick=editProfile;
+  $('mShare').onclick=()=>{copy(location.origin+location.pathname);closeSheet()};
+  $('mOut').onclick=async()=>{closeSheet();await sb.auth.signOut()}}
+function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Havola nusxalandi'),()=>toast(t))}
+const commentsSheet={open:false,draw(){}};
+async function openComments(pid){
+  commentsSheet.open=true;
+  card.innerHTML=`<h3>Izohlar</h3><div class="body" id="cBody"><div class="empty">Yuklanmoqda…</div></div><form class="inrow" id="cF">${avatar(me.id,'s')}<input id="cIn" maxlength="300" placeholder="Izoh yozing…" autocomplete="off"><button class="btn">Yuborish</button></form>`;
+  sheet.classList.add('open');
+  commentsSheet.draw=async()=>{const{data,error}=await sb.from('comments').select('*').eq('post_id',pid).order('created_at');if(error||!$('cBody'))return;
+    $('cBody').innerHTML=data.length?data.map(c=>`<div class="cmt">${avatar(c.user_id,'s')}<div><p><b data-prof="${esc(c.user_id)}">${esc(uname(c.user_id))}</b> ${esc(c.body)}</p><small>${ago(c.created_at)}${c.user_id===me.id?` · <button class="more" data-dc="${esc(c.id)}" style="color:var(--mut);min-height:auto;padding:0">o'chirish</button>`:''}</small></div></div>`).join(''):"<div class=\"empty\">Hali izoh yo'q. Birinchi bo'ling!</div>"};
+  commentsSheet.draw();
+  $('cF').onsubmit=async e=>{e.preventDefault();const x=$('cIn').value.trim();if(!x)return;$('cIn').value='';
+    const{error}=await sb.from('comments').insert({post_id:pid,user_id:me.id,body:x});if(error)return fail(error,"Izoh yuborilmadi");cmtN[pid]=(cmtN[pid]||0)+1;commentsSheet.draw()};
+  $('cBody').onclick=async e=>{const b=e.target.closest('[data-dc]');if(b){await sb.from('comments').delete().eq('id',b.dataset.dc);cmtN[pid]=Math.max(0,(cmtN[pid]||1)-1);commentsSheet.draw();return}
+    const pr=e.target.closest('[data-prof]');if(pr){closeSheet();go('prof',{prof:pr.dataset.prof,push:true})}};
+}
+function pickChat(title,onPick){
+  const others=Object.values(P).filter(u=>u.id!==me.id&&!chatsL.some(c=>c.kind==='dm'&&c.peer===u.id));
+  card.innerHTML=`<h3>${esc(title)}</h3><div class="body">${chatsL.map(c=>`<button class="crow" data-pc="${esc(c.id)}">${chatAv(c)}<div class="cm"><span class="cn">${esc(chatTitle(c))}</span></div></button>`).join('')}
+   ${others.map(u=>`<button class="crow" data-pu="${esc(u.id)}">${avatar(u.id)}<div class="cm"><span class="cn">${esc(u.name)}</span><div class="mut">@${esc(u.username)}</div></div></button>`).join('')||(chatsL.length?'':"<div class=\"empty\">Hali kontaktlar yo'q</div>")}</div>
+   <div class="foot"><button class="btn g w" id="cls">Yopish</button></div>`;
+  sheet.classList.add('open');$('cls').onclick=closeSheet;
+  card.querySelector('.body').onclick=async e=>{const b=e.target.closest('[data-pc],[data-pu]');if(!b)return;closeSheet();
+    const id=b.dataset.pc||await openDm(b.dataset.pu);if(id)onPick(id)}}
+async function openDm(uid){const{data,error}=await sb.rpc('open_dm',{other:uid});if(error){fail(error,"Chat ochilmadi");return null}if(!chatsL.some(c=>c.id===data))await loadChats();return data}
+function newChat(){
+  const people=Object.values(P).filter(u=>u.id!==me.id);
+  card.innerHTML=`<h3>Yangi chat</h3><input class="search" id="ncQ" placeholder="Ism yoki @username" autocomplete="off" style="margin-top:0"><div class="body" id="ncB"></div><div class="foot"><button class="btn g w" id="cls">Yopish</button></div>`;
+  const draw=t=>{t=(t||'').toLowerCase().replace(/^@/,'');$('ncB').innerHTML=`${t?'':`<button class="crow" id="ngBtn"><div class="av" style="background:${col(205)}">+</div><div class="cm"><b>Yangi guruh</b></div></button>
+    <button class="crow" data-pu="${esc(me.id)}"><div class="av" style="background:${col(175)}">★</div><div class="cm"><b>Saqlangan xabarlar</b></div></button><div class="sec">Odamlar</div>`}
+    ${people.filter(u=>!t||str(u.name).toLowerCase().includes(t)||str(u.username).includes(t)).slice(0,80).map(u=>`<button class="crow" data-pu="${esc(u.id)}">${avatar(u.id)}<div class="cm"><span class="cn">${esc(u.name)}</span><div class="mut">@${esc(u.username)} · ${esc(seenTxt(u.last_seen))}</div></div></button>`).join('')||"<div class=\"empty\">Hech kim topilmadi</div>"}`;
+    const g=$('ngBtn');if(g)g.onclick=newGroup};
+  sheet.classList.add('open');draw('');$('cls').onclick=closeSheet;$('ncQ').oninput=e=>draw(e.target.value);
+  $('ncB').addEventListener('click',async e=>{const b=e.target.closest('[data-pu]');if(!b)return;closeSheet();const id=await openDm(b.dataset.pu);if(id)go('chat',{chat:id,push:true})});
+}
+function newGroup(){const people=Object.values(P).filter(u=>u.id!==me.id);
+  card.innerHTML=`<h3>Yangi guruh</h3><form class="body" id="ngF" novalidate><div class="f"><label for="ngN">Guruh nomi</label><input id="ngN" maxlength="40"><div class="hint" id="ngH"></div></div>
+  ${people.map(u=>`<label class="urow">${avatar(u.id,'s')}<span class="m">${esc(u.name)} <small>@${esc(u.username)}</small></span><input type="checkbox" value="${esc(u.id)}" style="width:22px;height:22px"></label>`).join('')}
+  <div class="foot"><button type="button" class="btn g" id="cls" style="flex:1">Bekor</button><button class="btn" id="ngS" style="flex:1">Yaratish</button></div></form>`;
+  $('cls').onclick=closeSheet;
+  $('ngF').onsubmit=async e=>{e.preventDefault();const n=$('ngN').value.trim();if(n.length<2){$('ngH').textContent='Nom kiriting';$('ngH').className='hint err';return}
+    $('ngS').disabled=true;const{data,error}=await sb.rpc('create_group',{t:n,members:[...card.querySelectorAll('input:checked')].map(i=>i.value)});
+    if(error){$('ngS').disabled=false;return fail(error,'Guruh yaratilmadi')}closeSheet();await loadChats();go('chat',{chat:data,push:true})}}
+function postMenu(pid){
+  card.innerHTML=`<h3>Post</h3><div class="body"><button class="crow" id="pmDel"><div class="cm"><b style="color:#d93a2b">Postni o'chirish</b></div></button></div><div class="foot"><button class="btn g w" id="cls">Bekor</button></div>`;
+  sheet.classList.add('open');$('cls').onclick=closeSheet;
+  $('pmDel').onclick=async()=>{const p=[...feed,...stories,...profPosts].find(x=>x.id===pid);closeSheet();
+    const{error}=await sb.from('posts').delete().eq('id',pid);if(error)return fail(error,"O'chirilmadi");
+    if(p)sb.storage.from('media').remove([p.image_path]);feed=feed.filter(x=>x.id!==pid);profPosts=profPosts.filter(x=>x.id!==pid);if(view==='post')back();else render();toast("Post o'chirildi")}}
+
+/* ---------- stories ---------- */
+let sv={list:[],i:0,timer:0,paused:false};
+function openStories(uid){const order=[uid,...[...new Set(stories.map(s=>s.user_id))].filter(u=>u!==uid)];const list=[];for(const u of order)list.push(...storiesOf(u));
+  if(!list.length){if(uid===me.id){newKind='story';go('new')}else go(uid===me.id?'me':'prof',{prof:uid,push:true});return}
+  sv={list,i:0,timer:0,paused:false};$('sv').classList.add('open');showStory()}
+function showStory(){const s=sv.list[sv.i];if(!s)return closeStories();seenStories.add(s.id);try{localStorage.setItem('kv-seen',JSON.stringify([...seenStories].slice(-500)))}catch(e){}
+  const same=sv.list.filter(x=>x.user_id===s.user_id),k=same.indexOf(s);
+  $('svi').innerHTML=`<div class="bars">${same.map((x,j)=>`<i><b style="width:${j<k?100:0}%"></b></i>`).join('')}</div>
+  <div class="svh">${avatar(s.user_id,'s')}<b>${esc(s.user_id===me.id?'Siz':uname(s.user_id))}</b><span style="opacity:.7;font-size:13px">${ago(s.created_at)}</span><button class="ib" id="svX" aria-label="Yopish">${ICON.x}</button></div>
+  <div class="svimg"><img src="${esc(pub(s.image_path))}" alt="Hikoya">${s.caption?`<div class="svcap">${esc(s.caption)}</div>`:''}<button class="tap l" id="svP" aria-label="Oldingi"></button><button class="tap r" id="svN" aria-label="Keyingi"></button></div>
+  ${s.user_id!==me.id?`<form class="svr" id="svF"><input id="svIn" maxlength="300" placeholder="${esc(uname(s.user_id))}ga javob…" autocomplete="off"><button class="send" aria-label="Yuborish">${ICON.sendI}</button></form>`:`<div class="svr"><button class="btn g" id="svDel" style="background:rgba(255,255,255,.15);color:#fff">Hikoyani o'chirish</button></div>`}`;
+  const bar=$('svi').querySelectorAll('.bars b')[k];let t0=performance.now(),acc=0;cancelAnimationFrame(sv.timer);
+  const tick=now=>{if(!sv.paused)acc+=now-t0;t0=now;const p=Math.min(1,acc/5000);if(bar)bar.style.width=p*100+'%';if(p>=1){sv.i++;showStory();return}sv.timer=requestAnimationFrame(tick)};
+  sv.timer=requestAnimationFrame(tick);
+  $('svX').onclick=closeStories;$('svN').onclick=()=>{sv.i++;showStory()};$('svP').onclick=()=>{sv.i=Math.max(0,sv.i-1);showStory()};
+  const f=$('svF');if(f){$('svIn').onfocus=()=>sv.paused=true;$('svIn').onblur=()=>sv.paused=false;
+    f.onsubmit=async e=>{e.preventDefault();const x=$('svIn').value.trim();if(!x)return;$('svIn').value='';const cid=await openDm(s.user_id);if(cid){await sendMsg(cid,{body:x,story_id:s.id});toast('Javob chatga yuborildi')}sv.paused=false;sv.i++;showStory()}}
+  const d=$('svDel');if(d)d.onclick=async()=>{closeStories();const{error}=await sb.from('posts').delete().eq('id',s.id);if(error)return fail(error,"O'chirilmadi");sb.storage.from('media').remove([s.image_path]);stories=stories.filter(x=>x.id!==s.id);render()}}
+function closeStories(){cancelAnimationFrame(sv.timer);$('sv').classList.remove('open');render()}
+document.addEventListener('keydown',e=>{if(!$('sv').classList.contains('open')||document.activeElement?.id==='svIn')return;
+  if(e.key==='Escape')closeStories();if(e.key==='ArrowRight'){sv.i++;showStory()}if(e.key==='ArrowLeft'){sv.i=Math.max(0,sv.i-1);showStory()}});
+
+/* ---------- actions ---------- */
+async function sendMsg(chat,extra){
+  const tmp={id:'tmp-'+Math.random().toString(36).slice(2),chat_id:chat,sender_id:me.id,body:str(extra.body).slice(0,2000),post_id:extra.post_id||null,story_id:extra.story_id||null,created_at:new Date().toISOString(),pending:true};
+  (msgsBy[chat]=msgsBy[chat]||[]).push(tmp);const c=chatsL.find(x=>x.id===chat);if(c)c.last=tmp;render();
+  const{pending,id,...row}=tmp;const{data,error}=await sb.from('messages').insert(row).select().single();
+  const arr=msgsBy[chat]||[],i=arr.indexOf(tmp);
+  if(error){if(i>=0)arr.splice(i,1);render();return fail(error,'Xabar yuborilmadi')}
+  if(i>=0&&!arr.some(m=>m.id===data.id))arr[i]=data;else if(i>=0)arr.splice(i,1);render()}
+async function toggleLike(pid,force){const has=myLikes.has(pid);if(force&&has)return;
+  if(has){myLikes.delete(pid);likeN[pid]=Math.max(0,(likeN[pid]||1)-1)}else{myLikes.add(pid);likeN[pid]=(likeN[pid]||0)+1}render();
+  const{error}=has?await sb.from('likes').delete().eq('post_id',pid).eq('user_id',me.id):await sb.from('likes').insert({post_id:pid,user_id:me.id});
+  if(error&&error.code!=='23505'){fail(error,'Layk saqlanmadi');reload('feed',0)}}
+function shrink(file,max,qual){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('rasm')),'image/jpeg',qual)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('rasm'))};im.src=u})}
+async function publish(){const b=$('pub'),h=$('pubH');if(!newImg)return;b.disabled=true;h.textContent='Yuklanmoqda…';h.className='hint';
+  try{const blob=await shrink(newImg.file,1440,.85),path=`${me.id}/${crypto.randomUUID()}.jpg`;
+    const up=await sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;
+    const{error}=await sb.from('posts').insert({user_id:me.id,kind:newKind,image_path:path,caption:($('cap').value||'').trim().slice(0,500)});if(error){sb.storage.from('media').remove([path]);throw error}
+    URL.revokeObjectURL(newImg.url);newImg=null;await loadFeed();toast(newKind==='post'?'Post joylandi':'Hikoya joylandi');prev=[];go('feed')}
+  catch(e){h.textContent="Joylab bo'lmadi: "+str(e.message);h.className='hint err';b.disabled=false}}
+
+/* ---------- events ---------- */
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;prev=[];go(b.dataset.v)});
+$('top').addEventListener('click',e=>{const t=e.target.closest('[data-back],[data-go],[data-prof],#newChat,#menuMe');if(!t)return;
+  if(t.hasAttribute('data-back'))back();else if(t.dataset.go){prev=[];go(t.dataset.go)}else if(t.dataset.prof)go('prof',{prof:t.dataset.prof,push:true});else if(t.id==='newChat')newChat();else meMenu()});
+let lastTap=0;
+$('view').addEventListener('click',async e=>{
+  const g=s=>e.target.closest(s),art=g('[data-key]'),key=art&&art.dataset.key;let b;
+  if(g('[data-dbl]')){const now=Date.now();if(now-lastTap<320){toggleLike(key,true);const w=g('.pw');const s=document.createElement('div');s.innerHTML=ICON.heartF;s.firstChild.classList.add('big');w.appendChild(s.firstChild)}lastTap=now;return}
+  if(g('[data-like]'))return toggleLike(key);
+  if(g('[data-cmts]'))return openComments(key);
+  if(g('[data-pmenu]'))return postMenu(key);
+  if(g('[data-share]'))return pickChat('Chatga yuborish',c=>{sendMsg(c,{post_id:key});toast('Post chatga yuborildi')});
+  if(b=g('[data-story]'))return openStories(b.dataset.story);
+  if(b=g('[data-prof]'))return go(b.dataset.prof===me.id?'me':'prof',{prof:b.dataset.prof,push:true});
+  if(b=g('[data-post]'))return go('post',{post:b.dataset.post,push:true});
+  if(b=g('[data-chat]'))return go('chat',{chat:b.dataset.chat,push:true});
+  if(b=g('[data-dm]')){const id=await openDm(b.dataset.dm);if(id)go('chat',{chat:id,push:true});return}
+  if(b=g('[data-follow]')){const id=b.dataset.follow,f=following.has(id);
+    if(f){following.delete(id);fCount[id]=Math.max(0,(fCount[id]||1)-1)}else{following.add(id);fCount[id]=(fCount[id]||0)+1}render();
+    const{error}=f?await sb.from('follows').delete().eq('follower',me.id).eq('followee',id):await sb.from('follows').insert({follower:me.id,followee:id});
+    if(error){fail(error,'Saqlanmadi');reload('profiles',0)}return}
+  if(g('#editMe2'))return editProfile();
+  if(g('#shareMe'))return copy(location.origin+location.pathname+'#@'+me.username);
+  if(b=g('[data-kind]')){newKind=b.dataset.kind;return render()}
+  if(g('#pub'))return publish();
+  if(g('#editX'))return stopEdit();
+  if(b=g('[data-act]')){const m=(msgsBy[curChat]||[]).find(z=>z.id===openMsg);if(!m)return;openMsg=null;
+    if(b.dataset.act==='edit'){editing=m.id;render();$('txt').value=str(m.body);grow();$('txt').focus();return}
+    if(b.dataset.act==='del'){Object.assign(m,{deleted:true,body:''});render();const{error}=await sb.from('messages').update({deleted:true,body:''}).eq('id',m.id);if(error)fail(error,"O'chirilmadi")}
+    if(b.dataset.act==='copy'){navigator.clipboard.writeText(str(m.body)).then(()=>toast('Nusxalandi'),()=>{})}
+    render();return}
+  if(b=g('[data-m]')){openMsg=openMsg===b.dataset.m?null:b.dataset.m;render();return}
+});
+$('view').addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;const pos=e.target.selectionStart;$('view').innerHTML=vExplore();const n=$('q');n.focus();n.setSelectionRange(pos,pos)}
+  if(e.target.id==='txt'){grow();draftTxt=e.target.value}});
+$('view').addEventListener('change',e=>{if(e.target.id!=='file')return;const f=e.target.files[0];if(!f||!f.type.startsWith('image/'))return toast('Faqat rasm tanlang');
+  if(f.size>25e6)return toast('Rasm juda katta');if(newImg)URL.revokeObjectURL(newImg.url);newImg={file:f,url:URL.createObjectURL(f)};const cap=$('cap')?.value||'';render();if($('cap'))$('cap').value=cap});
+$('view').addEventListener('keydown',e=>{if(e.target.id==='txt'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('comp').requestSubmit()}
+  if(e.key==='Escape'&&editing)stopEdit()});
+$('view').addEventListener('submit',async e=>{if(e.target.id!=='comp')return;e.preventDefault();const t=$('txt'),x=t.value.trim();if(!x)return;t.value='';draftTxt='';grow();
+  if(editing){const m=(msgsBy[curChat]||[]).find(z=>z.id===editing);editing=null;$('editbar').classList.remove('on');if(m){m.body=x;m.edited=true;render();
+    const{error}=await sb.from('messages').update({body:x,edited:true}).eq('id',m.id);if(error)fail(error,'Tahrirlanmadi')}return}
+  sendMsg(curChat,{body:x});$('txt')?.focus()});
+
+/* ---------- realtime ---------- */
+let channel=null;
+function subscribe(){if(channel)sb.removeChannel(channel);
+  channel=sb.channel('karvon-live')
+   .on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>reload('chats',150))
+   .on('postgres_changes',{event:'*',schema:'public',table:'chat_members'},()=>reload('chats',300))
+   .on('postgres_changes',{event:'*',schema:'public',table:'chats'},()=>reload('chats',300))
+   .on('postgres_changes',{event:'*',schema:'public',table:'posts'},()=>{reload('feed',400);reload('profiles',800)})
+   .on('postgres_changes',{event:'*',schema:'public',table:'likes'},()=>reload('feed',600))
+   .on('postgres_changes',{event:'*',schema:'public',table:'comments'},()=>reload('feed',600))
+   .subscribe(s=>{$('mode').hidden=s==='SUBSCRIBED';if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){$('mode').hidden=false;$('mode').textContent="Jonli aloqa uzildi — qayta ulanmoqda…"}})}
+setInterval(()=>{if(me&&!document.hidden)reload('profiles',0)},60000);
+let seenT=0;async function ping(){if(!me||document.hidden||Date.now()-seenT<12e4)return;seenT=Date.now();await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me.id)}
+setInterval(ping,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){ping();reload('chats',0);reload('feed',0)}});
+
+/* ---------- start ---------- */
+let sessionEmail='',booted=null;
+async function boot(user){
+  sessionEmail=user.email||'';
+  try{const{data,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();if(error)throw error;
+    if(!data){$('mode').hidden=true;return profileSetup(user)}
+    me=data;sheetLocked=false;closeSheet();$('mode').textContent='Yuklanmoqda…';
+    await Promise.all([loadProfiles(),loadFollows(),loadFeed(),loadChats()]);
+    P[me.id]=me;subscribe();ping();
+    const h=decodeURIComponent(location.hash||'');if(h.startsWith('#@')){const u=Object.values(P).find(x=>x.username===h.slice(2));if(u){go(u.id===me.id?'me':'prof',{prof:u.id});return}}
+    render();
+  }catch(e){$('mode').hidden=false;$('mode').textContent="Ma'lumotlarni yuklab bo'lmadi. Sahifani yangilang.";fail(e,'Xatolik')}
+}
+sb.auth.onAuthStateChange((ev,session)=>{
+  if(ev==='PASSWORD_RECOVERY'){newPassword();return}
+  const u=session?.user||null;
+  if(!u){me=null;booted=null;if(channel){sb.removeChannel(channel);channel=null}$('view').innerHTML='';$('top').innerHTML=`<div class="brand">${LOGO}Karvon</div>`;$('nav').hidden=true;$('mode').hidden=true;authScreen();return}
+  if(booted===u.id)return;booted=u.id;setTimeout(()=>boot(u),0);
+});
+})();
+</script>
+</body>
+</html>

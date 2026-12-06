@@ -1,0 +1,1 @@
+{"name": "Karvon", "short_name": "Karvon", "start_url": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#0f6b70", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}], "scope": "./"}
